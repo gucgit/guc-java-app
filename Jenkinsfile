@@ -1,31 +1,40 @@
 pipeline {
     agent any
 
-    options {
-        timestamps()
-        disableConcurrentBuilds()
-        timeout(time: 10, unit: 'MINUTES')
-        buildDiscarder(
-            logRotator(
-                numToKeepStr: '10'
-            )
+    parameters {
+        choice(
+            name: 'BUILD_TYPE',
+            choices: ['test', 'package'],
+            description: 'Choose what the pipeline should execute'
         )
     }
 
     stages {
 
-        stage('Build') {
+        stage('Test') {
+            when {
+                expression {
+                    params.BUILD_TYPE == 'test'
+                }
+            }
+
             steps {
                 dir('guc-backend/guc-backend') {
-                    sh 'mvn clean package -DskipTests'
+                    sh 'mvn clean test'
                 }
             }
         }
 
-        stage('Test') {
+        stage('Package') {
+            when {
+                expression {
+                    params.BUILD_TYPE == 'package'
+                }
+            }
+
             steps {
                 dir('guc-backend/guc-backend') {
-                    sh 'mvn test'
+                    sh 'mvn clean package -DskipTests'
                 }
             }
         }
@@ -33,15 +42,15 @@ pipeline {
 
     post {
         always {
-            echo 'Pipeline execution completed'
+            echo "Build type selected: ${params.BUILD_TYPE}"
         }
 
         success {
-            echo 'CI Pipeline succeeded'
+            echo 'Pipeline succeeded'
         }
 
         failure {
-            echo 'CI Pipeline failed'
+            echo 'Pipeline failed'
         }
     }
 }
