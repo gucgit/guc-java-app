@@ -1,24 +1,47 @@
 pipeline {
     agent any
 
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 10, unit: 'MINUTES')
+        buildDiscarder(
+            logRotator(
+                numToKeepStr: '10'
+            )
+        )
+    }
+
     stages {
 
         stage('Build') {
             steps {
-                sh '''
-                    cd guc-backend/guc-backend
-                    mvn clean package -DskipTests
-                '''
+                dir('guc-backend/guc-backend') {
+                    sh 'mvn clean package -DskipTests'
+                }
             }
         }
 
         stage('Test') {
             steps {
-                sh '''
-                    cd guc-backend/guc-backend
-                    mvn test
-                '''
+                dir('guc-backend/guc-backend') {
+                    sh 'mvn test'
+                }
             }
+        }
+    }
+
+    post {
+        always {
+            echo 'Pipeline execution completed'
+        }
+
+        success {
+            echo 'CI Pipeline succeeded'
+        }
+
+        failure {
+            echo 'CI Pipeline failed'
         }
     }
 }
